@@ -33,7 +33,7 @@
 
 /* Include NFFT 3 library header. */
 #include "nfft3.h"
-/* NFFT_PRECISION_SINGLE, NFFT_PRECISION_DOUBLE, or NFFT_PRECISION_LONG_DOUBLE must be defined. */
+/* NFFT_PRECISION_DOUBLE, NFFT_PRECISION_SINGLE, or NFFT_PRECISION_LONG_DOUBLE must be defined. */
 #include "nfft3mp.h"
 
 /** Enumeration for parameter values */
@@ -105,7 +105,7 @@ int main (int argc, char **argv)
   NFSFT(plan) plan;             /**< The NFSFT plan                            */
   NFSFT(plan) plan_gen;         /**< The NFSFT plan                            */
 
-  NFFT_R t_avg;                /**< The average computation time needed       */
+  double t_avg;                /**< The average computation time needed       */
   NFFT_R err_infty_avg;        /**< The average error \f$E_\infty\f$          */
   NFFT_R err_2_avg;            /**< The average error \f$E_2\f$               */
 
@@ -135,7 +135,7 @@ int main (int argc, char **argv)
   NFSFT(plan) *plan_ptr;
   NFFT_R *w_temp;
   int testmode;
-  NFFT_R t0, t1;
+  double t0, t1;
 
   /* Read the number of testcases. */
   fscanf(stdin,"testcases=%d\n",&tc_max);
@@ -333,7 +333,7 @@ int main (int argc, char **argv)
 
         NFSFT(precompute_x)(&plan);
 
-        t_avg = NFFT_K(0.0);
+        t_avg = 0.0;
 
         for (i = 0; i < RQ[iNQ]; i++)
         {
@@ -354,12 +354,12 @@ int main (int argc, char **argv)
           t_avg += t1 - t0;
         }
 
-        t_avg = t_avg/((NFFT_R)RQ[iNQ]);
+        t_avg = t_avg/((double)RQ[iNQ]);
 
         NFSFT(finalize)(&plan);
 
-        fprintf(stdout,"%+" NFFT__FES__ "\n", t_avg);
-        fprintf(stderr,"%d: %4d %4d %+" NFFT__FES__ "\n", tc, NQ[iNQ], SQ[iNQ], t_avg);
+        fprintf(stdout,"%+e\n", t_avg);
+        fprintf(stderr,"%d: %4d %4d %+e\n", tc, NQ[iNQ], SQ[iNQ], t_avg);
       }
       else
       {
@@ -964,7 +964,7 @@ int main (int argc, char **argv)
         }
 
         /* Initialize cumulative time variable. */
-        t_avg = NFFT_K(0.0);
+        t_avg = 0.0;
         err_infty_avg = NFFT_K(0.0);
         err_2_avg = NFFT_K(0.0);
 
@@ -974,7 +974,7 @@ int main (int argc, char **argv)
           //fprintf(stderr,"Copying original values\n");
           //fflush(stderr);
           /* Copy exact funtion values to working array. */
-          //memcpy(f,f_grid,m_total*sizeof(double _Complex));
+          //memcpy(f,f_grid,m_total*sizeof(NFFT_C));
 
           /* Initialize time measurement. */
           t0 = NFFT(clock_gettime_seconds)();
@@ -988,8 +988,8 @@ int main (int argc, char **argv)
           {
             for (n = 0; n < m_phi; n++)
             {
-              /*fprintf(stderr,"f_ref[%d] = %le + I*%le,\t f[%d] = %le + I*%le,  \t w[%d] = %le\n",
-              d,creal(f_ref[d]),cimag(f_ref[d]),d,creal(f[d]),cimag(f[d]),k,
+              /*fprintf(stderr,"f_ref[%d] = %" NFFT__FES__ " + I*%" NFFT__FES__ ",\t f[%d] = %" NFFT__FES__ " + I*%" NFFT__FES__ ",  \t w[%d] = %" NFFT__FES__ "\n",
+              d,NFFT_CREAL(f_ref[d]),NFFT_CIMAG(f_ref[d]),d,NFFT_CREAL(f[d]),NFFT_CIMAG(f[d]),k,
               w[k]);*/
               f_grid[d] *= w[k];
               d++;
@@ -1007,8 +1007,8 @@ int main (int argc, char **argv)
           d = 0;
           for (d = 0; d < grid_total; d++)
           {
-            fprintf(stderr,"f[%d] = %le + I*%le, theta[%d] = %le, phi[%d] = %le\n",
-                    d,creal(f[d]),cimag(f[d]),d,x[2*d+1],d,x[2*d]);
+            fprintf(stderr,"f[%d] = %" NFFT__FES__ " + I*%" NFFT__FES__ ", theta[%d] = %" NFFT__FES__ ", phi[%d] = %" NFFT__FES__ "\n",
+                    d,NFFT_CREAL(f[d]),NFFT_CIMAG(f[d]),d,x[2*d+1],d,x[2*d]);
           }*/
 
           //fprintf(stderr,"Executing adjoint\n");
@@ -1030,9 +1030,9 @@ int main (int argc, char **argv)
           {
             for (n = -k; n <= k; n++)
             {
-              fprintf(stderr,"f_hat[%d,%d] = %le\t + I*%le\n",k,n,
-                      creal(f_hat[NFSFT_INDEX(k,n,&plan_adjoint)]),
-                      cimag(f_hat[NFSFT_INDEX(k,n,&plan_adjoint)]));
+              fprintf(stderr,"f_hat[%d,%d] = %" NFFT__FES__ "\t + I*%" NFFT__FES__ "\n",k,n,
+                      NFFT_CREAL(f_hat[NFSFT_INDEX(k,n,&plan_adjoint)]),
+                      NFFT_CIMAG(f_hat[NFSFT_INDEX(k,n,&plan_adjoint)]));
             }
           }*/
 
@@ -1080,15 +1080,15 @@ int main (int argc, char **argv)
 
           /*for (d = 0; d < m_total; d++)
           {
-            fprintf(stderr,"f_ref[%d] = %le + I*%le,\t f[%d] = %le + I*%le\n",
-              d,creal(f_ref[d]),cimag(f_ref[d]),d,creal(f[d]),cimag(f[d]));
+            fprintf(stderr,"f_ref[%d] = %" NFFT__FES__ " + I*%" NFFT__FES__ ",\t f[%d] = %" NFFT__FES__ " + I*%" NFFT__FES__ "\n",
+              d,NFFT_CREAL(f_ref[d]),NFFT_CIMAG(f_ref[d]),d,NFFT_CREAL(f[d]),NFFT_CIMAG(f[d]));
           }*/
         }
 
         //fprintf(stderr,"Calculating the error\n");
         //fflush(stderr);
         /* Calculate average time needed. */
-        t_avg = t_avg/((NFFT_R)repetitions);
+        t_avg = t_avg/((double)repetitions);
 
         /* Calculate the average error. */
         err_infty_avg = err_infty_avg/((NFFT_R)repetitions);
@@ -1097,8 +1097,8 @@ int main (int argc, char **argv)
         err_2_avg = err_2_avg/((NFFT_R)repetitions);
 
         /* Print out the error measurements. */
-        fprintf(stdout,"%+" NFFT__FES__ " %+" NFFT__FES__ " %+" NFFT__FES__ "\n", t_avg, err_infty_avg, err_2_avg);
-        fprintf(stderr,"%d: %4d %4d %+" NFFT__FES__ " %+" NFFT__FES__ " %+" NFFT__FES__ "\n", tc, NQ[iNQ], SQ[iNQ],
+        fprintf(stdout,"%+e %+" NFFT__FES__ " %+" NFFT__FES__ "\n", t_avg, err_infty_avg, err_2_avg);
+        fprintf(stderr,"%d: %4d %4d %+e %+" NFFT__FES__ " %+" NFFT__FES__ "\n", tc, NQ[iNQ], SQ[iNQ],
           t_avg, err_infty_avg, err_2_avg);
       }
     } /* for (im = 0; im < im_max; im++) - Process all cut-off

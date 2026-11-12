@@ -47,7 +47,7 @@
 /** Include header for utils from NFFT3 library. */
 /** Include header for NFFT3 library. */
 #include "nfft3.h"
-/* NFFT_PRECISION_SINGLE, NFFT_PRECISION_DOUBLE, or NFFT_PRECISION_LONG_DOUBLE must be defined. */
+/* NFFT_PRECISION_DOUBLE, NFFT_PRECISION_SINGLE, or NFFT_PRECISION_LONG_DOUBLE must be defined. */
 #include "nfft3mp.h"
 
 #if !(defined(NF_LIN) || defined(NF_QUADR) || defined(NF_KUB))
@@ -125,7 +125,7 @@ typedef struct fastsum_plan_
   
   int *permutation_x_alpha;    /**< permutation vector of source nodes if STORE_PERMUTATION_X_ALPHA is set */
 
-  NFFT_R MEASURE_TIME_t[8]; /**< Measured time for each step if MEASURE_TIME is set */
+  double MEASURE_TIME_t[8]; /**< Measured time for each step if MEASURE_TIME is set */
 
 } fastsum_plan;
 

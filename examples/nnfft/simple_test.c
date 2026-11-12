@@ -21,7 +21,7 @@
 #include <complex.h>
 
 #include "nfft3.h"
-/* NFFT_PRECISION_SINGLE, NFFT_PRECISION_DOUBLE, or NFFT_PRECISION_LONG_DOUBLE must be defined. */
+/* NFFT_PRECISION_DOUBLE, NFFT_PRECISION_SINGLE, or NFFT_PRECISION_LONG_DOUBLE must be defined. */
 #include "nfft3mp.h"
 
 void simple_test_nnfft_1d(void)
@@ -48,15 +48,15 @@ void simple_test_nnfft_1d(void)
 
   /** precompute psi, the entries of the matrix B */
 /*  if(my_plan.nnfft_flags & PRE_PSI)
-        nnfft_precompute_psi(&my_plan);
+        NNFFT(precompute_psi)(&my_plan);
 
   if(my_plan.nnfft_flags & PRE_FULL_PSI)
- 	nnfft_precompute_full_psi(&my_plan);
+ 	NNFFT(precompute_full_psi)(&my_plan);
   if(my_plan.nnfft_flags & PRE_LIN_PSI)
-	 nnfft_precompute_lin_psi(&my_plan);
+	 NNFFT(precompute_lin_psi)(&my_plan);
   /** precompute phi_hut, the entries of the matrix D */
 /*  if(my_plan.nnfft_flags & PRE_PHI_HUT)
-	  nnfft_precompute_phi_hut(&my_plan);
+	  NNFFT(precompute_phi_hut)(&my_plan);
 */
 
 NNFFT(precompute_one_psi)(&my_plan);
