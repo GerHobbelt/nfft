@@ -6,10 +6,11 @@ Header            | Installed | Contents                                     | W
 :-----------------|:----------|:---------------------------------------------|:---------------
 `nfft3.h`         | yes       | transform APIs, `nfft_malloc`/`nfft_free`, thread count, version, window name, helpers (random data, printing, timing, error norms) | anyone
 `nfft3mp.h`       | yes       | precision-agnostic aliases: `NFFT_R`, `NFFT_C`, `NFFT_K(...)`, `NFFT(...)`, `FFTW(...)`, format strings | anyone writing precision-agnostic code
-`infft.h`         | no        | the internal names below (`R`, `C`, `Y`, `X`, `A`, `CK`, `DM`, window macros, `ticks`) | `kernel/` and `tests/` only
+`infft.h`         | no        | the internal names below (`R`, `C`, `Y`, `X`, `A`, `CK`, `DM`, window macros, `ticks`) | `kernel/`, `tests/`, and for now the Julia and Matlab bindings
 
-Examples, applications and the Julia and Matlab bindings use the installed
-headers `nfft3.h` and `nfft3mp.h`. They must not include `infft.h`.
+Examples and applications use only the installed headers `nfft3.h` and
+`nfft3mp.h`. They must not include `infft.h`. The Julia and Matlab bindings
+still include `infft.h`.
 
 The rest of this document describes `infft.h`'s names.
 
@@ -33,9 +34,11 @@ skip the `#define` step.
 includes it and emits a deprecation warning. This automatic inclusion will be
 removed in the next release.
 
-A file that uses a `config.h` macro (`HAVE_FFTW_THREADS`, `MEASURE_TIME`,
-`GAUSSIAN`, ...) must `#include "config.h"` itself. The public headers do not
-pull it in; only `infft.h` does.
+Examples and applications are user code and must not include `config.h`. The
+build passes the `config.h` macros they need (`HAVE_FFTW_THREADS`,
+`MEASURE_TIME`, `MEASURE_TIME_FFTW`) as `-D`: `NFFT_PROGRAM_CPPFLAGS` in
+`configure.ac`, `NFFT_PROGRAM_DEFS` in `CMakeLists.txt`. The public headers do
+not include `config.h`; only `infft.h` does.
 
 
 
