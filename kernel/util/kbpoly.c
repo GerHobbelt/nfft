@@ -23,12 +23,13 @@
  * geometrically. The fit samples Y(kb_phi); a plain sinh(b ra)/ra has 20 times
  * its error, which would cap the fit. Y(cell_poly_run) and Y(cell_poly_phi) in
  * infft.h evaluate the tables, a run of 2m + 2 taps by Horner in s^2 over
- * m + 1 mirrored columns. Y(bspline_poly_init) builds the B-spline table
- * the same way. */
+ * m + 1 mirrored columns. Y(bspline_poly_init) and Y(sincpow_poly_init)
+ * build the B-spline and sinc-power tables the same way. */
 
 #include "nfft3.h"
 #include "infft.h"
 #include "kbpoly_data.h"
+#include "sincpowpoly_data.h"
 
 /* Chebyshev coefficients of the values in val, into dst, one column per cell.
  * dst[0] comes out already halved, so the series is sum_j dst[j] T_j. */
@@ -241,35 +242,77 @@ static R bs_sample(const void *ctx, const R x)
   return Y(bsplines)(k, x + (R)k / K(2.0));
 }
 
-/* The pieces have degree k-1, so k Chebyshev nodes fit them exactly. The
- * sampled coefficients carry about 2 eps of noise, too much to read an eps/2
- * cut from, so the series is cut at the fixed BS_POLY_DEG_MAX. */
+/* The pieces have degree k-1; the series past BS_POLY_DEG_MAX is below eps/2
+ * of the peak (infft.h). Without the refinement in fit(), the rounding of the
+ * Chebyshev coefficients adds up to 17 eps over the taps. */
 R *Y(bspline_poly_init)(const INT m)
 {
-  const INT k = 2 * m + 2, w = CELL_POLY_COLS(m), n = k, dg = k - 1;
+  const INT k = 2 * m + 2, w = CELL_POLY_COLS(m);
   const INT deg = IF(k < BS_POLY_DEG_MAX, k, BS_POLY_DEG_MAX);
   const struct bs_ctx c = {k};
-  /* val is n by w; cheb and coef n+1 by w; cm n by n; tp n+1 by n+1. */
-  R *mem = (R*) Y(malloc)((size_t)(3 * (n + 1) * w + n * n
-      + (n + 1) * (n + 1) + n) * sizeof(R));
-  R *val = mem, *cheb = val + n * w, *coef = cheb + (n + 1) * w;
-  R *cm = coef + (n + 1) * w, *tp = cm + n * n, *node = tp + (n + 1) * (n + 1);
-  R *tab;
-  INT l;
+  R *tab = (R*) Y(malloc)((size_t)(1 + CELL_POLY_ROWS(deg) * w) * sizeof(R));
 
-  cheb_fit(cheb, node, cm, val, m, dg, bs_sample, &c);
-
-  /* k - 1 is odd, so an uncut series is raised to k, whose row is zero. */
-  for (l = 0; l < w; l++)
-    cheb[n * w + l] = K(0.0);
-
-  cheb_to_monomial(coef, cheb, tp, w, deg);
-
-  tab = (R*) Y(malloc)((size_t)(1 + CELL_POLY_ROWS(deg) * w) * sizeof(R));
   tab[0] = (R)deg;
-  memcpy(tab + 1, coef, (size_t)(CELL_POLY_ROWS(deg) * w) * sizeof(R));
+  fit(tab + 1, m, deg, bs_sample, &c);
 
-  Y(free)(mem);
+  return tab;
+}
+
+struct sp_ctx { R w, m; };
+
+static R sp_sample(const void *ctx, const R x)
+{
+  const struct sp_ctx *c = (const struct sp_ctx*) ctx;
+
+  return Y(sincpow_phi)(c->w, c->m, KPI * c->w * x);
+}
+
+INT Y(sincpow_poly_degree)(const R w, const INT m)
+{
+  const R sigma = K(1.0) / (K(2.0) - K(2.0) * (R)m * w);
+  /* The degree does not rise with m past the last row. */
+  INT mt = IF(m < SP_POLY_TAB_MMAX, m, SP_POLY_TAB_MMAX), deg, k;
+
+  mt = IF(mt > 1, mt, 1);
+  deg = sp_poly_tab_deg0[mt];
+
+  /* Thresholds are rounded down. */
+  for (k = sp_poly_tab_off[mt]; k < sp_poly_tab_off[mt + 1]; k++)
+    deg += IF(sigma >= K(1E-4) * (R)sp_poly_tab_brk[k], 1, 0);
+
+  return deg;
+}
+
+/* The window is entire, so the fit converges geometrically. A fit in working
+ * precision carries 2 to 4 eps of sampling noise and cannot certify a cut, so
+ * the degree comes from the exact tails in the generated table. */
+R *Y(sincpow_poly_init)(const R *w, const INT d, const INT m)
+{
+  INT deg = 0, stride, t;
+  R *tab;
+
+  for (t = 0; t < d; t++)
+  {
+    const INT dt = Y(sincpow_poly_degree)(w[t], m);
+
+    deg = IF(dt > deg, dt, deg);
+  }
+
+  stride = CELL_POLY_ROWS(deg) * CELL_POLY_COLS(m);
+  tab = (R*) Y(malloc)((size_t)(1 + stride * d) * sizeof(R));
+  tab[0] = (R)deg;
+
+  for (t = 0; t < d; t++)
+  {
+    const INT s = first_alike(w, t);
+    const struct sp_ctx c = {w[t], (R)m};
+
+    if (s == t)
+      fit(tab + 1 + t * stride, m, deg, sp_sample, &c);
+    else
+      memcpy(tab + 1 + t * stride, tab + 1 + s * stride,
+          (size_t)stride * sizeof(R));
+  }
 
   return tab;
 }
